@@ -60,6 +60,10 @@ public class MBusMessage {
     }
 
     public static MBusMessage decode(byte[] buffer, int length) throws IOException {
+        if (buffer.length == 0) {
+            throw new IOException("Frame too short: empty buffer.");
+        }
+
         MessageType messageType = MessageType.messageTypeFor(buffer[0]);
         int addressField;
         VariableDataStructure variableDataStructure;
@@ -70,6 +74,11 @@ public class MBusMessage {
                 variableDataStructure = null;
                 break;
             case RSP_UD:
+                if (buffer.length < RSP_UD_HEADER_LENGTH) {
+                    throw new IOException(String.format(
+                            "Long frame too short: expected at least %d header bytes but got %d.",
+                            RSP_UD_HEADER_LENGTH, buffer.length));
+                }
                 int messageLength = getLongFrameMessageLength(buffer, length);
                 checkLongFrameFields(buffer);
                 addressField = buffer[5] & 0xff;
